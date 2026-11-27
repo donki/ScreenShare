@@ -139,7 +139,7 @@ public sealed class QualityWindow : Window
         list.Children.Add(Card(audio));
 
         var save = IconButton("", "Save", "SaveButton", "IconButton");
-        save.Click += (_, _) => { ApplyMbps(); DialogResult = true; };
+        save.Click += (_, _) => { ApplyMbps(); Dialogs.Close(this, true); };
         var cancel = IconButton("", "Cancel", "CancelButton", "GhostIconButton");
         cancel.IsCancel = true;
         var bottom = new Grid { Margin = new Thickness(0, 12, 0, 0) };

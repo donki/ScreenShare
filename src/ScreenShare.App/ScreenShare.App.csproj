@@ -22,6 +22,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- El banco abre las ventanas sin enseñarlas (General 8.6): ve los controles con nombre y Dialogs. -->
+    <InternalsVisibleTo Include="ScreenShare.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\ScreenShare.Core\ScreenShare.Core.csproj" />
     <ProjectReference Include="..\ScreenShare.Engine\ScreenShare.Engine.csproj" />
   </ItemGroup>

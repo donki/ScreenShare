@@ -44,13 +44,8 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        Instance = this;
-        GuardAgainstCrashes();
-        Sandbox.Apply();
         var args = e.Args.ToList();
-        Settings = RecorderSettings.Load();
-        if (Settings.Language is { } lang)
-            Loc.Use(lang);
+        Prepare();
 
         // 1. Línea de órdenes (sin ventana).
         if (CommandLine.IsCommand(args))
@@ -66,15 +61,7 @@ public partial class App : Application
             Shutdown();
             return;
         }
-        Controller = new RecordingController(Dispatcher);
-        Controller.Error += (title, text) => Alert(title, text);
-        Controller.Notice += text => _tray?.Notify(Loc.Get("AppTitle"), text);
-        Controller.StateChanged += UpdateTray;
-        Controller.StateChanged += () => ThemeManager.ExcludeAllFromCapture(Controller.Machine.IsBusy);
-        Controller.Tick += UpdateTray;
-        Auto = new AutoRecordService(Controller, () => Settings, Dispatcher);
-        Auto.Toast += (title, text) => _tray?.Notify(title, text);
-        Loc.LanguageChanged += OnLanguageChanged;
+        StartServices();
 
         if (!Sandbox.IsOn)
         {
@@ -101,8 +88,33 @@ public partial class App : Application
         }
     }
 
+    /// <summary>Lo primero: el gestor de errores, el modo aislado, los ajustes y su idioma.</summary>
+    internal void Prepare()
+    {
+        Instance = this;
+        GuardAgainstCrashes();
+        Sandbox.Apply();
+        Settings = RecorderSettings.Load();
+        if (Settings.Language is { } lang)
+            Loc.Use(lang);
+    }
+
+    /// <summary>La grabación y la grabación automática, enganchadas a los avisos y a la bandeja.</summary>
+    internal void StartServices()
+    {
+        Controller = new RecordingController(Dispatcher);
+        Controller.Error += (title, text) => Alert(title, text);
+        Controller.Notice += text => _tray?.Notify(Loc.Get("AppTitle"), text);
+        Controller.StateChanged += UpdateTray;
+        Controller.StateChanged += () => ThemeManager.ExcludeAllFromCapture(Controller.Machine.IsBusy);
+        Controller.Tick += UpdateTray;
+        Auto = new AutoRecordService(Controller, () => Settings, Dispatcher);
+        Auto.Toast += (title, text) => _tray?.Notify(title, text);
+        Loc.LanguageChanged += OnLanguageChanged;
+    }
+
     /// <summary>La guía sale sola la primera vez; las novedades al cambiar de versión (§6.7, §6.10).</summary>
-    private void ShowFirstRunWindows()
+    internal void ShowFirstRunWindows()
     {
         var current = WhatsNew.CurrentVersion();
         var (guide, news) = WhatsNew.OnStartup(Settings, current);
@@ -110,9 +122,9 @@ public partial class App : Application
         Settings.LastSeenVersion = current;
         Settings.Save();
         if (guide)
-            new GuideWindow { Owner = MainView }.ShowDialog();
+            Dialogs.Show(new GuideWindow { Owner = MainView });
         else if (news)
-            new WhatsNewWindow { Owner = MainView }.ShowDialog();
+            Dialogs.Show(new WhatsNewWindow { Owner = MainView });
     }
 
     public void ShowMain()
@@ -129,7 +141,7 @@ public partial class App : Application
             MainView.Activate();
     }
 
-    private void OnLanguageChanged()
+    internal void OnLanguageChanged()
     {
         Settings.Language = Loc.Language;
         Settings.Save();
@@ -208,7 +220,7 @@ public partial class App : Application
         }
     }
 
-    private async void OnHotkey(int which)
+    internal async void OnHotkey(int which)
     {
         try
         {
@@ -225,56 +237,66 @@ public partial class App : Application
 
     // ------------------------------------------------------------------ bandeja
 
-    private void UpdateTray()
+    internal void UpdateTray()
     {
         if (_tray is null)
             return;
         var m = Controller.Machine;
         _tray.SetRecording(m.IsBusy);
-        _tray.SetTip(m.State switch
-        {
-            Recording.RecordingState.Recording => Loc.Format("TrayRecording", Controller.Elapsed.ToString(@"hh\:mm\:ss")),
-            Recording.RecordingState.Paused => Loc.Format("TrayPaused", Controller.Elapsed.ToString(@"hh\:mm\:ss")),
-            _ => Settings.AutoRecordEnabled ? Loc.Get("TrayWatching") : Loc.Get("AppTitle"),
-        });
+        _tray.SetTip(Recording.ScreenTexts.TrayTip(m.State, Controller.Elapsed, Settings.AutoRecordEnabled));
     }
 
-    private ContextMenu BuildTrayMenu()
+    internal ContextMenu BuildTrayMenu()
     {
-        var m = Controller.Machine;
         var menu = new ContextMenu { Style = (Style)FindResource("TrayMenu") };
-        var es = Loc.Language == "es";
-        if (m.IsBusy)
-        {
-            menu.Items.Add(m.CanResume
-                ? TrayIcon.Item(Loc.Get("ActionResume"), "", Controller.TogglePause)
-                : TrayIcon.Item(Loc.Get("ActionPause"), "", Controller.TogglePause, m.CanPause));
-            menu.Items.Add(TrayIcon.Item(Loc.Get("ActionStop") + "  " + Hotkey.Parse(Settings.StopHotkey)?.Format(es), "", () => _ = StopRecordingAsync(), m.CanStop));
-        }
-        else
-        {
-            menu.Items.Add(TrayIcon.Item(Loc.Get("ActionRecord") + "  " + Hotkey.Parse(Settings.StartHotkey)?.Format(es), "", () => _ = StartRecordingAsync(), danger: true));
-        }
-        menu.Items.Add(TrayIcon.Separator());
-        menu.Items.Add(TrayIcon.Item(Loc.Get(Settings.AutoRecordEnabled ? "TrayAutoOff" : "TrayAutoOn"), Settings.AutoRecordEnabled ? "" : "", () =>
-        {
-            Settings.AutoRecordEnabled = !Settings.AutoRecordEnabled;
-            Settings.Save();
-            Auto.Refresh();
-            UpdateTray();
-            if (MainView is { } w)
-            {
-                // La ventana enseña el interruptor: se rehace para que no mienta.
-                var visible = w.IsVisible;
-                Rebuilding = true;
-                try { MainView = null; w.Close(); } finally { Rebuilding = false; }
-                if (visible) ShowMain();
-            }
-        }));
-        menu.Items.Add(TrayIcon.Item(Loc.Get("TrayOpen"), "", ShowMain));
-        menu.Items.Add(TrayIcon.Separator());
-        menu.Items.Add(TrayIcon.Item(Loc.Get("TrayExit"), "", () => _ = ExitAsync()));
+        foreach (var entry in Recording.TrayMenu.Build(Controller.Machine, Settings, Loc.Language == "es"))
+            menu.Items.Add(entry.IsSeparator
+                ? TrayIcon.Separator()
+                : TrayIcon.Item(entry.Text, entry.Glyph, () => Execute(entry.Command), entry.Enabled, entry.Danger));
         return menu;
+    }
+
+    /// <summary>Lo que hace cada elemento del menú de la bandeja.</summary>
+    internal void Execute(Recording.TrayCommand command)
+    {
+        switch (command)
+        {
+            case Recording.TrayCommand.Pause:
+            case Recording.TrayCommand.Resume:
+                Controller.TogglePause();
+                break;
+            case Recording.TrayCommand.Stop:
+                _ = StopRecordingAsync();
+                break;
+            case Recording.TrayCommand.Record:
+                _ = StartRecordingAsync();
+                break;
+            case Recording.TrayCommand.ToggleAuto:
+                ToggleAutoRecord();
+                break;
+            case Recording.TrayCommand.Open:
+                ShowMain();
+                break;
+            case Recording.TrayCommand.Exit:
+                _ = ExitAsync();
+                break;
+        }
+    }
+
+    private void ToggleAutoRecord()
+    {
+        Settings.AutoRecordEnabled = !Settings.AutoRecordEnabled;
+        Settings.Save();
+        Auto.Refresh();
+        UpdateTray();
+        if (MainView is { } w)
+        {
+            // La ventana enseña el interruptor: se rehace para que no mienta.
+            var visible = w.IsVisible;
+            Rebuilding = true;
+            try { MainView = null; w.Close(); } finally { Rebuilding = false; }
+            if (visible) ShowMain();
+        }
     }
 
     public void NotifyStillInTray()
@@ -330,7 +352,7 @@ public partial class App : Application
     /// Gestor global de excepciones (General §6.12): un error inesperado se apunta con su traza y
     /// se avisa en el idioma del usuario, y la aplicación sigue abierta.
     /// </summary>
-    private void GuardAgainstCrashes()
+    internal void GuardAgainstCrashes()
     {
         DispatcherUnhandledException += (_, ex) =>
         {

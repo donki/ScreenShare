@@ -65,7 +65,7 @@ public sealed class PromptWindow : Window
         root.Children.Add(card);
         root.Children.Add(buttons);
         Content = root;
-        KeyDown += (_, e) => { if (e.Key == Key.Escape) DialogResult = false; };
+        KeyDown += (_, e) => { if (e.Key == Key.Escape) Dialogs.Close(this, false); };
     }
 
     private enum Kind
@@ -75,11 +75,11 @@ public sealed class PromptWindow : Window
         Danger,
     }
 
-    private void Accept() => DialogResult = true;
+    private void Accept() => Dialogs.Close(this, true);
 
     public static void Alert(Window? owner, string title, string message) =>
-        new PromptWindow(owner, title, message, Kind.Alert).ShowDialog();
+        Dialogs.Show(new PromptWindow(owner, title, message, Kind.Alert));
 
     public static bool Confirm(Window? owner, string title, string message, bool danger) =>
-        new PromptWindow(owner, title, message, danger ? Kind.Danger : Kind.Confirm).ShowDialog() == true;
+        Dialogs.Show(new PromptWindow(owner, title, message, danger ? Kind.Danger : Kind.Confirm)) == true;
 }

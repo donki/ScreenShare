@@ -302,6 +302,6 @@ public sealed class AutoRulesWindow : Window
             PromptWindow.Alert(this, Loc.Get("ErrorTitle"), Loc.Format("ErrSaveSettings", AppLog.FilePath));
             return;
         }
-        DialogResult = true;
+        Dialogs.Close(this, true);
     }
 }

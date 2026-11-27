@@ -12,10 +12,14 @@
     <IsTestProject>true</IsTestProject>
     <RootNamespace>SocScreenShare.Tests</RootNamespace>
     <AssemblyName>ScreenShare.Tests</AssemblyName>
+    <!-- Las ventanas de la aplicación se abren aquí sin enseñarlas, en un hilo STA (AppWindowTests). -->
+    <UseWPF>true</UseWPF>
   </PropertyGroup>
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <!-- Con UseWPF el SDK quita System.IO de los using implícitos. -->
+    <Using Include="System.IO" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,6 +32,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ScreenShare.Core\ScreenShare.Core.csproj" />
     <ProjectReference Include="..\..\src\ScreenShare.Engine\ScreenShare.Engine.csproj" />
+    <ProjectReference Include="..\..\src\ScreenShare.App\ScreenShare.App.csproj" />
     <!-- Se compila antes, pero no se enlaza: las pruebas de integracion lo lanzan como proceso. -->
     <ProjectReference Include="..\ScreenShare.ToneApp\ScreenShare.ToneApp.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>

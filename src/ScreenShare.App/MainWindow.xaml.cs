@@ -151,17 +151,12 @@ public partial class MainWindow : Window
     {
         var was = _loading;
         _loading = true;
-        var (hours, minutes, seconds) = RecordingLimit.Split(_s.MaxRecordingSeconds);
-        LimitHours.Text = hours.ToString("00", CultureInfo.InvariantCulture);
-        LimitMinutes.Text = minutes.ToString("00", CultureInfo.InvariantCulture);
-        LimitSeconds.Text = seconds.ToString("00", CultureInfo.InvariantCulture);
+        (LimitHours.Text, LimitMinutes.Text, LimitSeconds.Text) = ScreenTexts.LimitBoxes(_s.MaxRecordingSeconds);
         _loading = was;
         ShowLimitHint();
     }
 
-    private void ShowLimitHint() => LimitHint.Text = _s.MaxRecordingSeconds == 0
-        ? Loc.Get("LimitNone")
-        : Loc.Format("LimitHint", RecordingLimit.Format(_s.MaxRecordingSeconds));
+    private void ShowLimitHint() => LimitHint.Text = ScreenTexts.LimitHint(_s.MaxRecordingSeconds);
 
     private void OnLimitInput(object sender, TextCompositionEventArgs e) => e.Handled = !e.Text.All(char.IsAsciiDigit);
 
@@ -221,8 +216,7 @@ public partial class MainWindow : Window
         UpdateEstimate();
     }
 
-    private static string MonitorText(MonitorInfo m) =>
-        Loc.Format(m.Primary ? "MonitorPrimary" : "MonitorItem", m.Number, m.SizeText);
+    private static string MonitorText(MonitorInfo m) => ScreenTexts.Monitor(m);
 
     private void OnRefreshWindows(object sender, RoutedEventArgs e) => RefreshWindows();
 
@@ -465,7 +459,7 @@ public partial class MainWindow : Window
     private void OnQualityOptions(object sender, RoutedEventArgs e)
     {
         var dialog = new QualityWindow(_s.EffectiveQuality(), SourceSize) { Owner = this };
-        if (dialog.ShowDialog() != true)
+        if (Dialogs.Show(dialog) != true)
             return;
         var q = dialog.Result;
         _s.CustomQuality = q;
@@ -503,18 +497,7 @@ public partial class MainWindow : Window
     {
         if (EstimateText is null)
             return;
-        if (SourceSize() is not { } size)
-        {
-            EstimateText.Text = Loc.Get(_s.Target == TargetKind.Window ? "EstimateNoWindow" : "EstimateUnknown");
-            return;
-        }
-        var q = _s.EffectiveQuality();
-        q.Codec = q.EffectiveCodec(EncoderCatalog.HevcAvailable);
-        var plan = Presets.For(q, size.Width, size.Height);
-        var audio = (_s.Target == TargetKind.Window ? _s.WindowAudio : _s.SystemAudio != SystemAudioMode.None) || _s.MicEnabled;
-        var mb = plan.BytesPerMinute(audio) / 1024.0 / 1024.0;
-        EstimateText.Text = Loc.Format(q.RateControl == RateControl.Quality ? "EstimateFormatApprox" : "EstimateFormat",
-            plan.Width, plan.Height, plan.Fps, mb.ToString("0", CultureInfo.CurrentCulture), plan.Codec == VideoCodec.Hevc ? "HEVC" : "H.264");
+        EstimateText.Text = ScreenTexts.Estimate(_s, SourceSize(), EncoderCatalog.HevcAvailable);
     }
 
     // ------------------------------------------------------------------ atajos y automático
@@ -554,16 +537,15 @@ public partial class MainWindow : Window
         if (Keyboard.Modifiers.HasFlag(ModifierKeys.Alt)) mods |= HotkeyModifiers.Alt;
         if (Keyboard.Modifiers.HasFlag(ModifierKeys.Windows)) mods |= HotkeyModifiers.Win;
         var hotkey = Hotkey.TryCreate(mods, KeyInterop.VirtualKeyFromKey(key));
-        var isStart = sender == StartHotkeyBox;
-        var (start, stop) = isStart ? (hotkey?.ToString(), _s.StopHotkey) : (_s.StartHotkey, hotkey?.ToString());
-        if (Hotkey.ValidatePair(start, stop) is { } error)
+        var (start, stop, error) = HotkeyEdit.Apply(sender == StartHotkeyBox, hotkey, _s.StartHotkey, _s.StopHotkey);
+        if (error is not null)
         {
             HotkeyHint.Text = Loc.Get(error);
             ShowStatus(Loc.Get(error));
             return;
         }
-        _s.StartHotkey = start!;
-        _s.StopHotkey = stop!;
+        _s.StartHotkey = start;
+        _s.StopHotkey = stop;
         Save();
         App.ApplyHotkeys();
         HotkeyHint.Text = App.HotkeyProblem ?? Loc.Get("HotkeySaved");
@@ -594,16 +576,14 @@ public partial class MainWindow : Window
 
     private void OnAutoRules(object sender, RoutedEventArgs e)
     {
-        new AutoRulesWindow { Owner = this }.ShowDialog();
+        Dialogs.Show(new AutoRulesWindow { Owner = this });
         App.Auto.Refresh();
         ShowAutoSummary();
     }
 
     private void ShowAutoSummary()
     {
-        var active = _s.AutoRules.Count(r => r.Enabled && r.Validate() is null);
-        AutoSummaryText.Text = _s.AutoRules.Count == 0 ? Loc.Get("AutoNoRules")
-            : Loc.Format("AutoSummary", active, _s.AutoRules.Count) + (Sandbox.IsOn ? " · " + Loc.Get("ModeSandbox") : string.Empty);
+        AutoSummaryText.Text = ScreenTexts.AutoSummary(_s.AutoRules, Sandbox.IsOn);
     }
 
     private void OnStartup(object sender, RoutedEventArgs e)
@@ -643,21 +623,14 @@ public partial class MainWindow : Window
             ShowAudioPanels();
             SystemMeter.Value = WindowMeter.Value = MicMeter.Value = 0;
         }
-        StatusText.Text = m.State switch
-        {
-            RecordingState.Starting => Loc.Get("StatusStarting"),
-            RecordingState.Recording => Loc.Get(App.Controller.IsAutomatic ? "StatusRecordingAuto" : "StatusRecording"),
-            RecordingState.Paused => Loc.Get("StatusPaused"),
-            RecordingState.Stopping => Loc.Get("StatusStopping"),
-            _ => StatusText.Text,
-        };
+        StatusText.Text = ScreenTexts.Status(m.State, App.Controller.IsAutomatic, StatusText.Text);
         if (m.State == RecordingState.Starting)
             TimerText.Text = "00:00:00";
     }
 
     private void OnTick()
     {
-        TimerText.Text = App.Controller.Elapsed.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture);
+        TimerText.Text = ScreenTexts.Clock(App.Controller.Elapsed);
         SystemMeter.Value = WindowMeter.Value = App.Controller.SystemPeak;
         MicMeter.Value = App.Controller.MicPeak;
     }
@@ -666,11 +639,9 @@ public partial class MainWindow : Window
     {
         LastCard.Visibility = Visibility.Visible;
         LastNameText.Text = Path.GetFileName(r.Path);
-        LastInfoText.Text = Loc.Format("LastInfo", (r.Bytes / 1024.0 / 1024.0).ToString("0.0", CultureInfo.CurrentCulture),
-            r.Duration.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture), r.Plan.Width, r.Plan.Height, r.Plan.Fps,
-            Loc.Get(r.HasAudio ? "LastWithAudio" : "LastNoAudio"));
+        LastInfoText.Text = ScreenTexts.LastInfo(r.Bytes, r.Duration, r.Plan, r.HasAudio);
         StatusText.Text = Loc.Get("StatusSaved");
-        TimerText.Text = r.Duration.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture);
+        TimerText.Text = ScreenTexts.Clock(r.Duration);
     }
 
     private void OnPlay(object sender, RoutedEventArgs e)
@@ -704,13 +675,13 @@ public partial class MainWindow : Window
 
     // ------------------------------------------------------------------ cabecera y cierre
 
-    private void OnGuide(object sender, RoutedEventArgs e) => new GuideWindow { Owner = this }.ShowDialog();
+    private void OnGuide(object sender, RoutedEventArgs e) => Dialogs.Show(new GuideWindow { Owner = this });
 
-    private void OnNews(object sender, RoutedEventArgs e) => new WhatsNewWindow { Owner = this }.ShowDialog();
+    private void OnNews(object sender, RoutedEventArgs e) => Dialogs.Show(new WhatsNewWindow { Owner = this });
 
     private void OnLanguage(object sender, RoutedEventArgs e) => Loc.Toggle();
 
-    private void OnAbout(object sender, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
+    private void OnAbout(object sender, RoutedEventArgs e) => Dialogs.Show(new AboutWindow { Owner = this });
 
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {

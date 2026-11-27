@@ -139,22 +139,27 @@ sonido de una sola aplicación).
 
 ## Pruebas
 
-`tests/ScreenShare.Tests` (xUnit): **153 pruebas** (144 de lógica + 9 de integración que solo corren
-con `SOC_SCS_INTEGRATION=1`: graban de verdad la pantalla unos segundos en una carpeta temporal y
-emiten tonos muy bajos con el programa de prueba propio `sOCScreenShareToneApp`). Las de integración
-comprueban que una ventana se graba **con el tono de su proceso y sin el de otro proceso que suena a la
-vez**, que una regla automática empieza y para sola, y que una calidad personalizada (720p, 24
-imágenes/s, HEVC, AAC 128 kbit/s mono a 44,1 kHz) sale con esos parámetros exactos. Fecha: 2026-10-12.
+`tests/ScreenShare.Tests` (xUnit): **219 pruebas** (207 de lógica y de la aplicación + 12 de integración
+que solo corren con `SOC_SCS_INTEGRATION=1`: graban de verdad la pantalla unos segundos en una carpeta
+temporal y emiten tonos muy bajos con el programa de prueba propio `sOCScreenShareToneApp`). Las de
+integración comprueban que una ventana se graba **con el tono de su proceso y sin el de otro proceso que
+suena a la vez**, que una regla automática empieza y para sola, que una calidad personalizada (720p, 24
+imágenes/s, HEVC, AAC 128 kbit/s mono a 44,1 kHz) sale con esos parámetros exactos, que la ventana sigue
+a una grabación con pausa y límite y que la línea de órdenes graba y comprueba el MP4. **Las ventanas de
+la aplicación se prueban dentro del banco**: un hilo STA con la `App` en modo aislado; se crean pero no se
+enseñan (las modales las contesta `Dialogs`), así que no roban el foco. Fecha: 2026-11-27.
 
-- Cobertura de la lógica (`ScreenShare.Core`): **99,4 %**.
-- Cobertura de lo instrumentado (Core + Engine, con las de integración): **92,5 %** (2657 de 2872 líneas).
-- Cobertura de **toda la aplicación** (sumando la interfaz WPF, que no se instrumenta): **≈ 52 %**
-  (2657 de ≈ 5100 líneas cubribles). Por debajo del 90 % de la constitución: la interfaz se cubre con
-  las pruebas E2E de abajo, pero no se mide; ver el plan en el CHANGELOG.
-- Tiempo del banco: **≈ 0,2 s** solo lógica; **≈ 22 s** con integración.
+- Cobertura de la lógica (`ScreenShare.Core`): **99,5 %**.
+- Cobertura de **toda la aplicación** (General §8.6, solo líneas ejecutables, `tools\cobertura.ps1`):
+  **64,0 %** con el banco solo, **82,8 %** con las de integración (`-Integracion`) y **84,0 %** sumando
+  las de interfaz (`-Interfaz`). Lo que falta: la bandeja (`TrayIcon`, `Shell_NotifyIcon`), los atajos
+  globales (`MessageWindow`, `RegisterHotKey`), la instancia única, el arranque con Windows y la
+  vigilancia de la grabación automática, que el modo aislado apaga a propósito, y la grabación
+  automática desde la línea de órdenes.
+- Tiempo del banco: **≈ 5 s** sin integración; **≈ 46 s** con integración.
 
-`tests/ScreenShare.UITests` (FlaUI, modo aislado `SOC_SANDBOX`): **10 pruebas** de interfaz en unos
-**30 s**, entre ellas una grabación real de 2 s de punta a punta (ver su [README](tests/ScreenShare.UITests/README.md)).
+`tests/ScreenShare.UITests` (FlaUI, modo aislado `SOC_SANDBOX`): **10 pruebas** de interfaz en
+**1 min 24 s** medidas con cobertura, entre ellas una grabación real de 2 s de punta a punta (ver su [README](tests/ScreenShare.UITests/README.md)).
 
 ```
 dotnet test tests\ScreenShare.Tests
@@ -162,6 +167,7 @@ $env:SOC_SCS_INTEGRATION=1; dotnet test tests\ScreenShare.Tests --collect:"XPlat
 dotnet tool restore
 dotnet tool run reportgenerator -reports:tests\ScreenShare.Tests\TestResults\*\coverage.cobertura.xml -targetdir:cobertura -reporttypes:TextSummary
 dotnet test tests\ScreenShare.UITests
+.\tools\cobertura.ps1 -Integracion -Interfaz   # toda la app con la medida común
 ```
 
 ## Licencia
