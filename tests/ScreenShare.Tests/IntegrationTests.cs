@@ -42,7 +42,10 @@ public sealed class IntegrationTests : IDisposable
 #endif
         "net10.0-windows", "sOCScreenShareToneApp.exe");
 
-    private static Process Tone(string args) => Process.Start(new ProcessStartInfo(ToneApp, args) { UseShellExecute = false })!;
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool PostMessage(nint hwnd, uint message, nint wParam, nint lParam);
+
+    internal static Process Tone(string args) => Process.Start(new ProcessStartInfo(ToneApp, args) { UseShellExecute = false })!;
 
     [IntegrationFact]
     public async Task Graba_la_pantalla_principal_dos_segundos_en_un_MP4_valido()
@@ -84,7 +87,10 @@ public sealed class IntegrationTests : IDisposable
         Assert.Null(result.ErrorKey);
         var p = Mp4Probe.Probe(path);
         Assert.False(p.HasAudio);
-        Assert.Equal(60, p.Fps, 0);
+        // Lo pedido son 60 imágenes por segundo; la tasa que Media Foundation lee del MP4 sale de
+        // las que llegaron, y con el equipo cargado se salta alguna (59,3 el 2026-12-06).
+        Assert.Equal(60, result.Plan.Fps);
+        Assert.InRange(p.Fps, 50, 60.5);
     }
 
     [IntegrationFact]
@@ -164,13 +170,16 @@ public sealed class IntegrationTests : IDisposable
         watcher.WindowEvent += (k, h, i) => events.Writer.TryWrite((k, h, i));
         var tracker = new AutoRecordTracker();
         var rules = new[] { new AutoRecordRule { ProcessName = "sOCScreenShareToneApp.exe", Title = title } };
-        using var first = Tone($"--title \"{title} selector\" --freq 440 --seconds 5 --amp 0.03 --delay 0.2");
+        // El selector dura más que todo lo demás y se cierra a mano al volver a él: así no depende de
+        // lo que tarde en empezar la grabación (con el equipo cargado, a veces se cerraba antes de
+        // que la segunda ventana llegara a abrirse y la prueba fallaba a ratos).
+        using var first = Tone($"--title \"{title} selector\" --freq 440 --seconds 25 --amp 0.03 --delay 0.2");
         Process? second = null;
         Recorder? r = null;
         var path = Path.Combine(_dir, "seguir.mp4");
         var seen = new List<(AutoAction, nint)>();
         RecordingResult? result = null;
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         try
         {
             while (result is null)
@@ -187,8 +196,11 @@ public sealed class IntegrationTests : IDisposable
                 }
                 else if (d.Action == AutoAction.Switch && r is not null)
                 {
+                    // Los reintentos (ventana recién enseñada que aún no se deja capturar) los hace el motor.
                     try { await r.SwitchWindowAsync(d.Window); }
-                    catch (RecorderException ex) { Assert.Fail($"no se pudo pasar a la ventana: {ex.Key} {ex.InnerException?.Message}"); }
+                    catch (RecorderException ex) { Assert.Fail($"no se pudo pasar a la ventana ({string.Join(", ", seen)}): {ex.Key} {ex.InnerException?.Message}"); }
+                    if (seen.Count == 3)
+                        PostMessage(d.Window, 0x0010 /* WM_CLOSE */, 0, 0);   // de vuelta en el selector: se cierra y debe parar
                 }
                 else if (d.Action == AutoAction.Stop && r is not null)
                 {
@@ -199,6 +211,7 @@ public sealed class IntegrationTests : IDisposable
         }
         finally
         {
+            try { if (!first.HasExited) first.Kill(); } catch (Exception) { }
             second?.Dispose();
         }
         Assert.Null(result.ErrorKey);
@@ -207,8 +220,41 @@ public sealed class IntegrationTests : IDisposable
         Assert.Equal([AutoAction.Start, AutoAction.Switch, AutoAction.Switch, AutoAction.Stop], seen.Select(x => x.Item1));
         Assert.Equal(seen[0].Item2, seen[2].Item2);
         Assert.NotEqual(seen[0].Item2, seen[1].Item2);
-        Assert.InRange(result.Duration.TotalSeconds, 3, 8);
+        Assert.InRange(result.Duration.TotalSeconds, 1, 20);
         Assert.True(Mp4Probe.Probe(path).VideoSamples > 0);
+    }
+
+    [IntegrationFact]
+    public async Task La_linea_de_ordenes_con_auto_graba_la_ventana_del_programa_y_sigue_a_la_segunda()
+    {
+        var title = "SCS cli " + Guid.NewGuid().ToString("N")[..6];
+        var path = Path.Combine(_dir, "cli-auto.mp4");
+        var output = new StringWriter();
+        var error = new StringWriter();
+        var run = Task.Run(() => SocScreenShare.App.Services.ConsoleMode.RunAsync(
+            SocScreenShare.Cli.CommandLine.Parse(["--auto", "sOCScreenShareToneApp.exe", "--title", title, "--timeout", "30", "--out", path]),
+            new RecorderSettings { OutputFolder = _dir }, output, error));
+        await Task.Delay(500);   // que el vigilante esté puesto antes de abrir la ventana
+        using var first = Tone($"--title \"{title} selector\" --freq 440 --seconds 4 --amp 0.03 --delay 0.2");
+        await Task.Delay(1500);
+        using var second = Tone($"--title \"{title} conexión\" --freq 660 --seconds 1 --amp 0.03 --delay 0.2");
+        var code = await run.WaitAsync(TimeSpan.FromSeconds(40));
+        Assert.True(code == 0, output + Environment.NewLine + error);
+        Assert.True(File.Exists(path));
+        // Sin comparar textos traducidos: otras pruebas cambian el idioma a la vez.
+        Assert.Contains(title, output.ToString());
+        Assert.Contains(path, output.ToString());
+        Assert.InRange(Mp4Probe.Probe(path).Duration.TotalSeconds, 2, 8);
+
+        // Si no puede empezar (carpeta que no vale), lo dice y acaba con error.
+        error = new StringWriter();
+        run = Task.Run(() => SocScreenShare.App.Services.ConsoleMode.RunAsync(
+            SocScreenShare.Cli.CommandLine.Parse(["--auto", "sOCScreenShareToneApp.exe", "--title", title, "--timeout", "30"]),
+            new RecorderSettings { OutputFolder = "no es una ruta" }, new StringWriter(), error));
+        await Task.Delay(500);
+        using var third = Tone($"--title \"{title} otra\" --freq 440 --seconds 1 --amp 0.03 --delay 0.2");
+        Assert.Equal(1, await run.WaitAsync(TimeSpan.FromSeconds(40)));
+        Assert.Contains("no es una ruta", error.ToString());
     }
 
     [IntegrationFact]

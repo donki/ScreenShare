@@ -139,24 +139,27 @@ sonido de una sola aplicación).
 
 ## Pruebas
 
-`tests/ScreenShare.Tests` (xUnit): **219 pruebas** (207 de lógica y de la aplicación + 12 de integración
+`tests/ScreenShare.Tests` (xUnit): **236 pruebas** (221 de lógica y de la aplicación + 15 de integración
 que solo corren con `SOC_SCS_INTEGRATION=1`: graban de verdad la pantalla unos segundos en una carpeta
 temporal y emiten tonos muy bajos con el programa de prueba propio `sOCScreenShareToneApp`). Las de
 integración comprueban que una ventana se graba **con el tono de su proceso y sin el de otro proceso que
 suena a la vez**, que una regla automática empieza y para sola, que una calidad personalizada (720p, 24
 imágenes/s, HEVC, AAC 128 kbit/s mono a 44,1 kHz) sale con esos parámetros exactos, que la ventana sigue
-a una grabación con pausa y límite y que la línea de órdenes graba y comprueba el MP4. **Las ventanas de
+a una grabación con pausa y límite, que la línea de órdenes graba y comprueba el MP4 y que `--auto` y la
+grabación automática de la aplicación siguen a la segunda ventana del programa de tonos en el mismo fichero.
+La decisión de la grabación automática se prueba además con un vigilante de ventanas falso
+(`IWindowWatcher`), y la bandeja, los atajos globales (Ctrl+Alt+Mayús+F23/F24, que no usa nadie) y el
+arranque con Windows (en una clave de pruebas) sin tocar los de verdad. **Las ventanas de
 la aplicación se prueban dentro del banco**: un hilo STA con la `App` en modo aislado; se crean pero no se
-enseñan (las modales las contesta `Dialogs`), así que no roban el foco. Fecha: 2026-11-27.
+enseñan (las modales las contesta `Dialogs`), así que no roban el foco. Fecha: 2026-12-07.
 
 - Cobertura de la lógica (`ScreenShare.Core`): **99,5 %**.
 - Cobertura de **toda la aplicación** (General §8.6, solo líneas ejecutables, `tools\cobertura.ps1`):
-  **64,0 %** con el banco solo, **82,8 %** con las de integración (`-Integracion`) y **84,0 %** sumando
-  las de interfaz (`-Interfaz`). Lo que falta: la bandeja (`TrayIcon`, `Shell_NotifyIcon`), los atajos
-  globales (`MessageWindow`, `RegisterHotKey`), la instancia única, el arranque con Windows y la
-  vigilancia de la grabación automática, que el modo aislado apaga a propósito, y la grabación
-  automática desde la línea de órdenes.
-- Tiempo del banco: **≈ 5 s** sin integración; **≈ 46 s** con integración.
+  **90,0 %** (5052 de 5615) con las de integración (`-Integracion`) y las de interfaz (`-Interfaz`),
+  2026-12-07; antes 84,0 %. Lo que falta: la instancia única y el arranque real de la bandeja
+  (`Shell_NotifyIcon`), ramas de error del motor (sin memoria, disco lleno) y el aviso de ventana
+  cerrada del motor, que con Windows.Graphics.Capture no llega en el banco.
+- Tiempo del banco: **≈ 5 s** sin integración; **≈ 1 min** con integración (equipo cargado).
 
 `tests/ScreenShare.UITests` (FlaUI, modo aislado `SOC_SANDBOX`): **10 pruebas** de interfaz en
 **1 min 24 s** medidas con cobertura, entre ellas una grabación real de 2 s de punta a punta (ver su [README](tests/ScreenShare.UITests/README.md)).

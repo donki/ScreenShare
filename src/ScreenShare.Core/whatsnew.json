@@ -1,5 +1,17 @@
 [
   {
+    "version": "2026.12.7.0",
+    "date": "2026-12-07",
+    "es": [
+      "Los cuadros de texto tienen el menú de la aplicación al pulsar con el botón derecho: Cortar, Copiar, Pegar y Seleccionar todo, con sus iconos, en claro y en oscuro.",
+      "La grabación automática ya no falla a veces al empezar o al pasar a una ventana que se acaba de abrir: lo vuelve a intentar unos instantes."
+    ],
+    "en": [
+      "Text boxes have the app's own menu on right-click: Cut, Copy, Paste and Select all, with their icons, in light and dark.",
+      "Automatic recording no longer sometimes fails when starting or moving to a window that has just opened: it tries again for a moment."
+    ]
+  },
+  {
     "version": "2026.11.5.1",
     "date": "2026-11-05",
     "es": [

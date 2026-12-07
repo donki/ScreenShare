@@ -16,7 +16,7 @@ public sealed record Selection(nint Window, string? WindowTitle);
 /// (<see cref="RecordingStateMachine"/>), el contador, la bandeja y los avisos, y al parar entrega el
 /// resultado. La ventana, la bandeja y el atajo global pasan todos por aquí.
 /// </summary>
-public sealed class RecordingController
+public sealed class RecordingController : IAutoRecordTarget
 {
     private readonly Dispatcher _ui;
     private readonly DispatcherTimer _tick;
@@ -135,26 +135,18 @@ public sealed class RecordingController
     /// <summary>Seguir grabando en el mismo fichero, pero otra ventana. False si no se pudo (sigue la de antes).</summary>
     public async Task<bool> SwitchWindowAsync(nint hwnd)
     {
-        // Una ventana recién enseñada a veces aún no se deja capturar: unos intentos antes de rendirse.
-        for (var attempt = 1; ; attempt++)
+        // Los reintentos, si la ventana recién enseñada aún no se deja capturar, los hace el motor.
+        if (_recorder is not { } recorder || !Machine.CanStop)
+            return false;
+        try
         {
-            if (_recorder is not { } recorder || !Machine.CanStop)
-                return false;
-            try
-            {
-                await recorder.SwitchWindowAsync(hwnd);
-                return true;
-            }
-            catch (Exception ex) when (attempt < 3 && Devices.IsWindowAlive(hwnd))
-            {
-                AppLog.Write($"pasar a otra ventana, intento {attempt}: {ex.Message}");
-                await Task.Delay(300);
-            }
-            catch (Exception ex)
-            {
-                AppLog.Write($"no se pudo pasar a otra ventana: {ex.Message}");
-                return false;
-            }
+            await recorder.SwitchWindowAsync(hwnd);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write($"no se pudo pasar a otra ventana: {ex.Message}");
+            return false;
         }
     }
 

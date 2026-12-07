@@ -97,6 +97,7 @@ public partial class App : Application
         Settings = RecorderSettings.Load();
         if (Settings.Language is { } lang)
             Loc.Use(lang);
+        TextMenu.Install(Loc.Get);
     }
 
     /// <summary>La grabación y la grabación automática, enganchadas a los avisos y a la bandeja.</summary>

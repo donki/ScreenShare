@@ -132,7 +132,7 @@ public sealed class Recorder : IAsyncDisposable
 
         // 2. Tarjeta gráfica, lienzo y conversión.
         _gd = new GraphicsDevice();
-        _canvas = new ScreenCanvas(_gd, parts, canvasW, canvasH, _request.Target == TargetKind.Window, _request.Cursor);
+        _canvas = CreateCanvas(parts, canvasW, canvasH);
         // Con una ventana, el aviso lleva cuál se ha cerrado (su número, en texto).
         _canvas.SourceClosed += hwnd => Notice?.Invoke(_request.Target == TargetKind.Window
             ? new RecorderNotice("NoticeWindowClosed", hwnd.ToString(CultureInfo.InvariantCulture))
@@ -206,6 +206,34 @@ public sealed class Recorder : IAsyncDisposable
         _audioThread.Start();
     }
 
+    /// <summary>
+    /// El lienzo con sus sesiones de captura. Una ventana recién enseñada a veces aún no se deja
+    /// capturar (Windows.Graphics.Capture responde «el recurso no está en el estado correcto»; lo
+    /// normal en la grabación automática, que empieza justo al abrirse): unos intentos mientras siga
+    /// abierta, y si no, un error que se entiende en vez de la excepción de Windows.
+    /// </summary>
+    private ScreenCanvas CreateCanvas(List<CapturePart> parts, int canvasW, int canvasH)
+    {
+        var window = _request.Target == TargetKind.Window;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return new ScreenCanvas(_gd!, parts, canvasW, canvasH, window, _request.Cursor);
+            }
+            catch (Exception ex) when (window && attempt < 4 && Devices.IsWindowAlive(_request.Window))
+            {
+                AppLog.Write($"empezar con la ventana, intento {attempt}: {ex.Message}");
+                Thread.Sleep(300);
+                parts = [parts[0] with { Item = WindowItem(_request.Window) }];
+            }
+            catch (Exception ex) when (window && ex is not RecorderException)
+            {
+                throw new RecorderException("ErrWindowNotCapturable", null, ex);
+            }
+        }
+    }
+
     private (List<CapturePart> Parts, int CanvasW, int CanvasH, int SourceW, int SourceH) BuildParts()
     {
         switch (_request.Target)
@@ -259,15 +287,34 @@ public sealed class Recorder : IAsyncDisposable
     /// Grabando una ventana, seguir en el mismo fichero con otra (la grabación automática, cuando el
     /// programa abre otra ventana). El sonido sigue siendo el del proceso del principio. Lanza
     /// <see cref="RecorderException"/> si la nueva no se puede grabar; entonces sigue la de antes.
+    /// Una ventana recién enseñada a veces aún no se deja capturar (Windows.Graphics.Capture responde
+    /// «el recurso no está en el estado correcto», y con el equipo cargado tarda más): unos intentos
+    /// mientras siga abierta antes de rendirse.
     /// </summary>
-    public Task SwitchWindowAsync(nint hwnd) => Task.Run(() =>
+    public Task SwitchWindowAsync(nint hwnd, int attempts = 4) => Task.Run(() =>
     {
-        var item = WindowItem(hwnd);
-        lock (_canvasLock)
+        for (var attempt = 1; ; attempt++)
         {
-            if (_request.Target != TargetKind.Window || _canvas is not { } canvas || Volatile.Read(ref _stopped) == 1)
-                throw new RecorderException("ErrWindowGone");
-            canvas.SwitchTo(new CapturePart(item, 0, 0, hwnd));
+            try
+            {
+                var item = WindowItem(hwnd);
+                lock (_canvasLock)
+                {
+                    if (_request.Target != TargetKind.Window || _canvas is not { } canvas || Volatile.Read(ref _stopped) == 1)
+                        throw new RecorderException("ErrWindowGone");
+                    canvas.SwitchTo(new CapturePart(item, 0, 0, hwnd));
+                }
+                return;
+            }
+            catch (Exception ex) when (attempt < attempts && ex is not RecorderException { Key: "ErrWindowGone" } && Devices.IsWindowAlive(hwnd))
+            {
+                AppLog.Write($"pasar a otra ventana, intento {attempt}: {ex.Message}");
+                Thread.Sleep(300);
+            }
+            catch (Exception ex) when (ex is not RecorderException)
+            {
+                throw new RecorderException("ErrWindowNotCapturable", null, ex);
+            }
         }
     });
 

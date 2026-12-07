@@ -17,26 +17,53 @@ namespace SocScreenShare.App.Services;
 /// Mientras la aplicación está minimizada o detrás de otra, se pausa y al volver sigue en el mismo
 /// fichero (<see cref="BackgroundPause"/>), si la regla lo pide.
 /// </summary>
+/// <summary>
+/// Lo que la grabación automática necesita de quien graba (<see cref="RecordingController"/>, o uno
+/// falso en las pruebas, que no graba nada).
+/// </summary>
+public interface IAutoRecordTarget
+{
+    RecordingStateMachine Machine { get; }
+    bool IsAutomatic { get; }
+    event Action? StateChanged;
+    event Action<nint>? AutoWindowClosed;
+    Task StartAsync(RecorderSettings settings, Selection selection, bool automatic = false);
+    Task<bool> SwitchWindowAsync(nint hwnd);
+    Task<RecordingResult?> StopAsync();
+    bool Pause();
+    bool Resume();
+}
+
 public sealed class AutoRecordService : IDisposable
 {
-    private readonly RecordingController _controller;
+    private readonly IAutoRecordTarget _controller;
     private readonly Func<RecorderSettings> _settings;
     private readonly Dispatcher _ui;
     private readonly AutoRecordTracker _tracker = new();
-    private WindowWatcher? _watcher;
+    private readonly Func<IWindowWatcher>? _watcherFactory;
+    private readonly Func<nint, bool?> _inFront;
+    private IWindowWatcher? _watcher;
     private readonly DispatcherTimer _focusDelay;
 
     // La pausa en marcha la puso la regla (no la persona): solo esa se quita sola.
     private bool _pausedByUs;
 
-    public AutoRecordService(RecordingController controller, Func<RecorderSettings> settings, Dispatcher ui)
+    /// <param name="watcherFactory">
+    /// Un vigilante falso (pruebas): con él la vigilancia funciona también en el modo aislado. Sin él,
+    /// el <see cref="WindowWatcher"/> de verdad, nunca en el modo aislado (General 8.4).
+    /// </param>
+    /// <param name="inFront">Si la aplicación de esa ventana está delante (null si no se sabe); por defecto, la de Windows.</param>
+    public AutoRecordService(IAutoRecordTarget controller, Func<RecorderSettings> settings, Dispatcher ui,
+        Func<IWindowWatcher>? watcherFactory = null, Func<nint, bool?>? inFront = null, TimeSpan? focusDelay = null)
     {
         _controller = controller;
         _settings = settings;
         _ui = ui;
+        _watcherFactory = watcherFactory;
+        _inFront = inFront ?? WindowInFront;
         // Un respiro antes de mirar el primer plano: al pasar por la barra de tareas o Alt+Tab,
         // el foco salta un instante a otra ventana y no merece cortar el vídeo.
-        _focusDelay = new DispatcherTimer(DispatcherPriority.Background, ui) { Interval = TimeSpan.FromMilliseconds(400) };
+        _focusDelay = new DispatcherTimer(DispatcherPriority.Background, ui) { Interval = focusDelay ?? TimeSpan.FromMilliseconds(400) };
         _focusDelay.Tick += (_, _) =>
         {
             _focusDelay.Stop();
@@ -50,8 +77,15 @@ public sealed class AutoRecordService : IDisposable
                 _pausedByUs = false;
             }
         };
-        _controller.AutoWindowClosed += hwnd => Handle(WindowEventKind.Destroyed, hwnd, null);
+        _controller.AutoWindowClosed += hwnd => Pending = HandleAsync(WindowEventKind.Destroyed, hwnd, null);
     }
+
+    /// <summary>Lo de Windows: la aplicación de la ventana, delante y sin minimizar.</summary>
+    public static bool? WindowInFront(nint hwnd) =>
+        BackgroundPause.IsInFront(Devices.ProcessOf(hwnd), Devices.IsMinimized(hwnd), Devices.ForegroundProcess(), Environment.ProcessId);
+
+    /// <summary>La última decisión ya ejecutada (pruebas).</summary>
+    public Task Pending { get; private set; } = Task.CompletedTask;
 
     /// <summary>Avisos discretos para la bandeja (título y texto ya traducidos).</summary>
     public event Action<string, string>? Toast;
@@ -62,11 +96,12 @@ public sealed class AutoRecordService : IDisposable
     public void Refresh()
     {
         var s = _settings();
-        var wanted = s.AutoRecordEnabled && s.AutoRules.Any(r => r.Enabled && r.Validate() is null) && !Sandbox.IsOn;
+        var wanted = s.AutoRecordEnabled && s.AutoRules.Any(r => r.Enabled && r.Validate() is null)
+            && (_watcherFactory is not null || !Sandbox.IsOn);
         if (wanted && _watcher is null)
         {
-            _watcher = new WindowWatcher();
-            _watcher.WindowEvent += (k, h, i) => _ui.BeginInvoke(() => Handle(k, h, i));
+            _watcher = _watcherFactory?.Invoke() ?? new WindowWatcher();
+            _watcher.WindowEvent += (k, h, i) => _ui.BeginInvoke(() => { Pending = HandleAsync(k, h, i); });
             _watcher.FocusChanged += () => _ui.BeginInvoke(() =>
             {
                 _focusDelay.Stop();
@@ -80,7 +115,7 @@ public sealed class AutoRecordService : IDisposable
         }
     }
 
-    private async void Handle(WindowEventKind kind, nint hwnd, WindowInfo? info)
+    private async Task HandleAsync(WindowEventKind kind, nint hwnd, WindowInfo? info)
     {
         try
         {
@@ -122,9 +157,7 @@ public sealed class AutoRecordService : IDisposable
         {
             if (!_controller.IsAutomatic)
                 return;
-            var hwnd = _tracker.CurrentWindow;
-            var front = BackgroundPause.IsInFront(Devices.ProcessOf(hwnd), Devices.IsMinimized(hwnd),
-                Devices.ForegroundProcess(), Environment.ProcessId);
+            var front = _inFront(_tracker.CurrentWindow);
             var state = _controller.Machine.State;
             switch (BackgroundPause.Decide(_tracker.CurrentRule, front, state == RecordingState.Recording, state == RecordingState.Paused, _pausedByUs))
             {
@@ -156,15 +189,20 @@ public sealed class AutoRecordService : IDisposable
 /// </summary>
 public static class WindowsStartup
 {
-    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ValueName = "sOCScreenShare";
 
+    /// <summary>La clave Run de Windows (las pruebas usan una suya, nunca la de verdad).</summary>
+    internal static string RunKey { get; set; } = @"Software\Microsoft\Windows\CurrentVersion\Run";
+
+    /// <summary>Las pruebas la encienden (con su clave propia); si no, lo de abajo.</summary>
+    internal static bool? ForceAvailable { get; set; }
+
 #if DEBUG
-    public static bool IsAvailable => false;
+    public static bool IsAvailable => ForceAvailable ?? false;
 #else
     // Dentro del MSIX de la Store las escrituras en HKCU van a un registro privado del paquete:
     // la clave Run no llegaría a Windows, así que la opción no se ofrece.
-    public static bool IsAvailable => !Sandbox.IsOn && !IsPackaged();
+    public static bool IsAvailable => ForceAvailable ?? (!Sandbox.IsOn && !IsPackaged());
 #endif
 
     [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]

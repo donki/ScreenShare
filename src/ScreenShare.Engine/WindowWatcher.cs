@@ -6,6 +6,16 @@ using SocScreenShare.Settings;
 namespace SocScreenShare.Engine;
 
 /// <summary>
+/// Lo que la grabación automática necesita de un vigilante de ventanas: el de verdad
+/// (<see cref="WindowWatcher"/>) o uno falso en las pruebas. Los avisos pueden llegar en cualquier hilo.
+/// </summary>
+public interface IWindowWatcher : IDisposable
+{
+    event Action<WindowEventKind, nint, WindowInfo?>? WindowEvent;
+    event Action? FocusChanged;
+}
+
+/// <summary>
 /// Avisa cuando una ventana de nivel superior se enseña, cambia de título, se esconde o se destruye,
 /// con <c>SetWinEventHook</c> (sin sondeo). Corre en un hilo propio con su bucle de mensajes, nunca
 /// en el de la interfaz: si la interfaz se atasca, los avisos siguen llegando, y al revés (en sOC
@@ -13,7 +23,7 @@ namespace SocScreenShare.Engine;
 /// quien los recibe los pasa al suyo. Avisa también de los cambios de primer plano y de minimizar o
 /// restaurar (<see cref="FocusChanged"/>).
 /// </summary>
-public sealed class WindowWatcher : IDisposable
+public sealed class WindowWatcher : IWindowWatcher
 {
     private const uint EventSystemForeground = 0x0003;
     private const uint EventSystemMinimizeStart = 0x0016;

@@ -1,5 +1,31 @@
 # Changelog — sOC ScreenShare
 
+## 2026.12.7.0 — Menú de los cuadros de texto · Text-box menu
+
+**Español**
+
+- **Botón derecho en los cuadros de texto**: Cortar, Copiar, Pegar y Seleccionar todo, con sus iconos,
+  en el idioma de la aplicación y con el aspecto de los demás menús, en claro y en oscuro.
+- **La grabación automática ya no falla a veces** al empezar o al pasar a una ventana que se acaba de
+  abrir (Windows aún no la deja capturar): lo vuelve a intentar unos instantes mientras siga abierta.
+  La línea de órdenes (`--auto`) ya no se cierra con un error de Windows en ese caso.
+- Banco de pruebas: la decisión de la grabación automática se prueba con un vigilante de mentira,
+  `--auto` con ventanas del programa de tonos, la bandeja, el arranque con Windows y los atajos sin
+  tocar los de verdad; la prueba que fallaba de vez en cuando (seguir a la segunda ventana) ya no falla.
+  236 pruebas; cobertura de toda la app del 84,0 % al **90,0 %**.
+
+**English**
+
+- **Right-click on text boxes**: Cut, Copy, Paste and Select all, with their icons, in the app's
+  language and with the look of the other menus, in light and dark.
+- **Automatic recording no longer sometimes fails** when starting or moving to a window that has just
+  opened (Windows doesn't let it be captured yet): it tries again for a moment while it stays open. The
+  command line (`--auto`) no longer exits with a Windows error in that case.
+- Test bench: the automatic-recording decision is tested with a fake watcher, `--auto` with windows from
+  the tone program, the tray, start with Windows and the hotkeys without touching the real ones; the
+  flaky test (following the second window) no longer fails.
+  236 tests; whole-app coverage from 84.0 % to **90.0 %**.
+
 ## 2026.11.5.1 — Duración de la grabación · Recording length
 
 **Español**

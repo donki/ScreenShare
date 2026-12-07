@@ -19,6 +19,13 @@ public sealed class TrayIcon : IDisposable
     private const int WmLButtonUp = 0x0202, WmRButtonUp = 0x0205, WmContextMenu = 0x007B;
     private static readonly uint TaskbarCreated = RegisterWindowMessage("TaskbarCreated");
 
+    /// <summary>La llamada a Windows (las pruebas ponen una falsa: ningún icono de verdad en la bandeja).</summary>
+    internal delegate bool NotifyCall(int message, ref NotifyIconData data);
+    internal static NotifyCall ShellNotify { get; set; } = Shell_NotifyIcon;
+
+    /// <summary>Abre el menú junto al ratón (las pruebas lo cambian: abrirlo de verdad se lleva el primer plano).</summary>
+    internal static Action<ContextMenu> OpenMenu { get; set; } = menu => menu.IsOpen = true;
+
     private readonly HwndSource _source;
     private readonly Func<ContextMenu> _buildMenu;
     private readonly Action _open;
@@ -44,7 +51,7 @@ public sealed class TrayIcon : IDisposable
         var data = Data();
         data.uFlags = 0x4;   // NIF_TIP
         data.szTip = _tip;
-        Shell_NotifyIcon(1, ref data);
+        ShellNotify(1, ref data);
     }
 
     /// <summary>Mientras graba, el icono lleva el punto rojo.</summary>
@@ -58,7 +65,7 @@ public sealed class TrayIcon : IDisposable
         var data = Data();
         data.uFlags = 0x2;   // NIF_ICON
         data.hIcon = CurrentIcon();
-        Shell_NotifyIcon(1, ref data);
+        ShellNotify(1, ref data);
     }
 
     private IntPtr CurrentIcon() => _recording && RecordingIcon.Value != IntPtr.Zero ? RecordingIcon.Value : LoadAppIcon();
@@ -91,8 +98,13 @@ public sealed class TrayIcon : IDisposable
         data.szInfoTitle = title.Length > 63 ? title[..63] : title;
         data.szInfo = text.Length > 255 ? text[..255] : text;
         data.dwInfoFlags = 0x2;   // NIIF_WARNING
-        Shell_NotifyIcon(1, ref data);
+        ShellNotify(1, ref data);
     }
+
+    /// <summary>La ventana que recibe los avisos del icono.</summary>
+    internal IntPtr Handle => _source.Handle;
+
+    internal const int TrayMessage = WmTray;
 
     private IntPtr Hook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
@@ -125,7 +137,7 @@ public sealed class TrayIcon : IDisposable
                 Engine.Devices.ExcludeFromCapture(popup.Handle, true);
             }
         };
-        menu.IsOpen = true;
+        OpenMenu(menu);
     }
 
     private void Add()
@@ -137,7 +149,7 @@ public sealed class TrayIcon : IDisposable
         data.uCallbackMessage = WmTray;
         data.hIcon = CurrentIcon();
         data.szTip = _tip.Length > 0 ? _tip : Loc.Get("AppTitle");
-        _added = Shell_NotifyIcon(0, ref data);
+        _added = ShellNotify(0, ref data);
     }
 
     private NotifyIconData Data() => new() { cbSize = Marshal.SizeOf<NotifyIconData>(), hWnd = _source.Handle, uID = 1 };
@@ -163,7 +175,7 @@ public sealed class TrayIcon : IDisposable
         if (_added)
         {
             var data = Data();
-            Shell_NotifyIcon(2, ref data);
+            ShellNotify(2, ref data);
             _added = false;
         }
         _source.Dispose();
@@ -192,7 +204,7 @@ public sealed class TrayIcon : IDisposable
     public static Separator Separator() => new() { Style = (Style)Application.Current.FindResource("TraySeparator") };
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct NotifyIconData
+    internal struct NotifyIconData
     {
         public int cbSize;
         public IntPtr hWnd;

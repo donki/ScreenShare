@@ -666,6 +666,8 @@ public sealed class ConsoleModeTests : IDisposable
         Assert.Contains(Loc.Get("CliHelp"), _out.ToString());
         Assert.Equal(2, Run("--record", "abc"));
         Assert.NotEmpty(_err.ToString());
+        // La entrada de verdad (la del exe): se engancha a la consola de quien la lanza.
+        Assert.Equal(0, ConsoleMode.Run(["--version"], new RecorderSettings { OutputFolder = _folder }));
     }
 
     [Fact]
@@ -691,6 +693,7 @@ public sealed class ConsoleModeTests : IDisposable
     public void Automatica_con_una_regla_que_no_vale_o_sin_ventana_a_tiempo()
     {
         Assert.Equal(2, Run("--auto", ""));
+        Assert.Equal(2, Run("--auto", "programa", "--title", "(", "--regex"));   // la expresión no vale
         Assert.Equal(1, Run("--auto", "programa-que-no-existe-" + Guid.NewGuid().ToString("N")[..8], "--timeout", "1"));
         Assert.Contains(Loc.Format("CliAutoTimeout", 1), _err.ToString());
     }
@@ -771,7 +774,7 @@ public sealed class AppRecordingTests(WpfFixture ui)
         Directory.CreateDirectory(folder);
         var output = new StringWriter();
         var error = new StringWriter();
-        var code = ConsoleMode.RunAsync(CommandLine.Parse(["--record", "1", "--no-audio", "--out", Path.Combine(folder, "cli")]),
+        var code = ConsoleMode.RunAsync(CommandLine.Parse(["--record", "1", "--no-audio", "--monitor", "1", "--fps", "30", "--out", Path.Combine(folder, "cli")]),
             new RecorderSettings { OutputFolder = folder }, output, error).GetAwaiter().GetResult();
         Assert.True(code == 0, error.ToString());
         Assert.True(File.Exists(Path.Combine(folder, "cli.mp4")));
