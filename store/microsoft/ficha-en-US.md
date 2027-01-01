@@ -31,7 +31,7 @@ CONTROLS
 • Record, pause and stop with buttons or global shortcuts (Ctrl+Shift+F9 / F10), also from the icon next to the clock.
 • When done: play, show in folder or copy the file to paste into a chat or email.
 
-No internet connection, nothing uploaded. No account, no ads, no trackers. Free software under the MIT licence. In English and Spanish, light and dark mode.
+No internet connection, nothing uploaded. No account, no ads, no trackers. Free software under the MIT licence. In English, Spanish, French, Italian and Brazilian Portuguese, light and dark mode.
 ```
 
 ## What's new in this version

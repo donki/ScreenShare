@@ -3,31 +3,51 @@ using System.Globalization;
 namespace SocScreenShare.Localization;
 
 /// <summary>
-/// Textos en español e inglés (constitución §7 y §8). Ningún texto visible va en el código ni en el
+/// Textos en los cinco idiomas del catálogo: español, inglés, francés, italiano y portugués de Brasil
+/// (constitución §7); los tres últimos van en Loc.French.cs, Loc.Italian.cs y Loc.Portuguese.cs.
+/// Ningún texto visible va en el código ni en el
 /// XAML: todo pasa por aquí. Si falta una clave en el idioma activo se usa el inglés, y nunca se
 /// enseña la clave.
 /// </summary>
-public static class Loc
+public static partial class Loc
 {
-    public static string Language { get; private set; } =
-        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es" ? "es" : "en";
+    /// <summary>Los idiomas de la interfaz, en el orden del selector.</summary>
+    public static IReadOnlyList<string> Languages { get; } = ["es", "en", "fr", "it", "pt-BR"];
+
+    /// <summary>El idioma de Windows si es uno de los cinco; si no, inglés.</summary>
+    public static string SystemLanguage => Match(CultureInfo.CurrentUICulture.Name);
+
+    public static string Language { get; private set; } = SystemLanguage;
 
     public static event Action? LanguageChanged;
 
     public static void Use(string language)
     {
-        var lang = language == "es" ? "es" : "en";
+        var lang = Match(language);
         if (lang == Language)
             return;
         Language = lang;
         LanguageChanged?.Invoke();
     }
 
-    public static void Toggle() => Use(Language == "es" ? "en" : "es");
-
-    public static string Get(string key)
+    /// <summary>El idioma de la aplicación para un código de cultura: fr-CA es fr, cualquier pt es pt-BR y lo demás, inglés.</summary>
+    public static string Match(string? culture) => culture?.Split('-', '_')[0].ToLowerInvariant() switch
     {
-        var table = Language == "es" ? Spanish : English;
+        "es" => "es",
+        "fr" => "fr",
+        "it" => "it",
+        "pt" => "pt-BR",
+        _ => "en",
+    };
+
+    public static bool IsSupported(string? language) => language is not null && Languages.Contains(language);
+
+    public static string Get(string key) => Get(key, Language);
+
+    /// <summary>El texto en un idioma concreto; si falta, en inglés, y nunca la clave.</summary>
+    public static string Get(string key, string language)
+    {
+        var table = Table(language);
         return table.TryGetValue(key, out var value) ? value
             : English.TryGetValue(key, out var fallback) ? fallback
             : string.Empty;
@@ -46,6 +66,15 @@ public static class Loc
         }
     }
 
+    internal static IReadOnlyDictionary<string, string> Table(string language) => language switch
+    {
+        "es" => Spanish,
+        "fr" => French,
+        "it" => Italian,
+        "pt-BR" => Portuguese,
+        _ => English,
+    };
+
     internal static IReadOnlyDictionary<string, string> EnglishTable => English;
     internal static IReadOnlyDictionary<string, string> SpanishTable => Spanish;
 
@@ -53,6 +82,7 @@ public static class Loc
     {
         ["AppTitle"] = "sOC ScreenShare",
         ["FilePrefix"] = "Recording",
+        ["ModShift"] = "Shift",
         ["AboutDescription"] = "Records a screen, all of them or a window, with its sound, to an MP4 that is ready to share.",
         ["Publisher"] = "Socratic",
         ["Contact"] = "Contact",
@@ -60,7 +90,7 @@ public static class Loc
         ["ContactHint"] = "Suggestions, bugs and ideas: all of it gets read.",
         ["LanguageTitle"] = "Language",
         ["LanguageHint"] = "The language applies right away.",
-        ["LanguageTooltip"] = "Español / English",
+        ["LanguageTooltip"] = "Change the language",
         ["Privacy"] = "Privacy",
         ["PrivacyText"] = "Everything stays on this PC: recordings go only to the folder you choose and the app keeps its settings in your user profile. It connects to nothing and uploads nothing. No account, no ads, no trackers, no analytics.",
         ["License"] = "License",
@@ -344,6 +374,7 @@ public static class Loc
     {
         ["AppTitle"] = "sOC ScreenShare",
         ["FilePrefix"] = "Grabación",
+        ["ModShift"] = "Mayús",
         ["AboutDescription"] = "Graba una pantalla, todas o una ventana, con su sonido, en un MP4 listo para compartir.",
         ["Publisher"] = "Socratic",
         ["Contact"] = "Contacto",
@@ -351,7 +382,7 @@ public static class Loc
         ["ContactHint"] = "Sugerencias, fallos e ideas: se lee todo.",
         ["LanguageTitle"] = "Idioma",
         ["LanguageHint"] = "El idioma se aplica al momento.",
-        ["LanguageTooltip"] = "Español / English",
+        ["LanguageTooltip"] = "Cambiar el idioma",
         ["Privacy"] = "Privacidad",
         ["PrivacyText"] = "Todo se queda en este PC: las grabaciones van solo a la carpeta que elijas y la aplicación guarda sus ajustes en tu perfil. No se conecta a nada ni sube nada. Sin cuenta, sin anuncios, sin rastreadores, sin analítica.",
         ["License"] = "Licencia",

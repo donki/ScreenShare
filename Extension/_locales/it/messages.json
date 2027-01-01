@@ -1,0 +1,53 @@
+{
+  "name": {
+    "message": "sOC ScreenShare"
+  },
+  "description": {
+    "message": "Registra una scheda anche se è dietro o il computer è in silenzioso, in un MP4 con il suo audio."
+  },
+  "fileName": {
+    "message": "Registrazione"
+  },
+  "resolution": {
+    "message": "Risoluzione"
+  },
+  "fps": {
+    "message": "Fotogrammi al secondo"
+  },
+  "fill": {
+    "message": "Video a tutta scheda"
+  },
+  "keepSound": {
+    "message": "Continua a sentirla durante la registrazione"
+  },
+  "hint": {
+    "message": "Puoi cambiare scheda o silenziare il computer: la registrazione continua con il suo audio. I video protetti dalla copia risultano neri."
+  },
+  "start": {
+    "message": "Registra questa scheda"
+  },
+  "stop": {
+    "message": "Ferma e salva"
+  },
+  "error": {
+    "message": "Non è stato possibile registrare"
+  },
+  "limit": {
+    "message": "Durata"
+  },
+  "limitHours": {
+    "message": "Ore"
+  },
+  "limitMinutes": {
+    "message": "Minuti"
+  },
+  "limitSeconds": {
+    "message": "Secondi"
+  },
+  "limitNone": {
+    "message": "Senza limite: registra finché non la fermi."
+  },
+  "limitAt": {
+    "message": "Si ferma e si salva da sola alle {0}."
+  }
+}

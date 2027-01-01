@@ -1,3 +1,5 @@
+using SocScreenShare.Localization;
+
 namespace SocScreenShare.Input;
 
 [Flags]
@@ -64,7 +66,7 @@ public sealed record Hotkey(HotkeyModifiers Modifiers, int VirtualKey)
             switch (part)
             {
                 case "CTRL" or "CONTROL": mods |= HotkeyModifiers.Control; continue;
-                case "SHIFT" or "MAYÚS" or "MAYUS": mods |= HotkeyModifiers.Shift; continue;
+                case "SHIFT" or "MAYÚS" or "MAYUS" or "MAJ" or "MAIUSC": mods |= HotkeyModifiers.Shift; continue;
                 case "ALT": mods |= HotkeyModifiers.Alt; continue;
                 case "WIN": mods |= HotkeyModifiers.Win; continue;
             }
@@ -84,14 +86,14 @@ public sealed record Hotkey(HotkeyModifiers Modifiers, int VirtualKey)
     }
 
     /// <summary>El texto que se guarda (siempre en inglés).</summary>
-    public override string ToString() => Format(false);
+    public override string ToString() => Format("en");
 
-    /// <summary>El texto que se enseña.</summary>
-    public string Format(bool spanish)
+    /// <summary>El texto que se enseña, con la tecla Mayús como se llama en ese idioma.</summary>
+    public string Format(string language)
     {
         var parts = new List<string>();
         if (Modifiers.HasFlag(HotkeyModifiers.Control)) parts.Add("Ctrl");
-        if (Modifiers.HasFlag(HotkeyModifiers.Shift)) parts.Add(spanish ? "Mayús" : "Shift");
+        if (Modifiers.HasFlag(HotkeyModifiers.Shift)) parts.Add(Loc.Get("ModShift", language));
         if (Modifiers.HasFlag(HotkeyModifiers.Alt)) parts.Add("Alt");
         if (Modifiers.HasFlag(HotkeyModifiers.Win)) parts.Add("Win");
         parts.Add(KeyName(VirtualKey));

@@ -69,6 +69,9 @@ public sealed class MainWindowTests
         using var app = ScsApp.Launch();
         Assert.Equal("Grabar", app.Button(app.Main, "RecordButton").Name);
         ScsApp.Press(app.Button(app.Main, "LanguageButton"));
+        var languages = app.WaitModal();
+        app.Capture(languages, "idiomas");
+        ScsApp.Press(app.Button(languages, "EnglishButton"));
         Assert.True(Retry.WhileFalse(() => app.CurrentMain().FindFirstDescendant(app.Cf.ByAutomationId("RecordButton"))?.Name == "Record", ScsApp.Timeout).Result);
         Assert.Contains("\"language\": \"en\"", app.Settings());
         app.Capture(app.CurrentMain(), "ingles");

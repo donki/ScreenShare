@@ -1,0 +1,53 @@
+{
+  "name": {
+    "message": "sOC ScreenShare"
+  },
+  "description": {
+    "message": "Grava uma aba mesmo que ela esteja atrás ou o computador no mudo, em um MP4 com o som dela."
+  },
+  "fileName": {
+    "message": "Gravação"
+  },
+  "resolution": {
+    "message": "Resolução"
+  },
+  "fps": {
+    "message": "Quadros por segundo"
+  },
+  "fill": {
+    "message": "Vídeo na aba inteira"
+  },
+  "keepSound": {
+    "message": "Continuar ouvindo durante a gravação"
+  },
+  "hint": {
+    "message": "Você pode mudar de aba ou silenciar o computador: a gravação continua com o som. Vídeos com proteção contra cópia ficam pretos."
+  },
+  "start": {
+    "message": "Gravar esta aba"
+  },
+  "stop": {
+    "message": "Parar e salvar"
+  },
+  "error": {
+    "message": "Não foi possível gravar"
+  },
+  "limit": {
+    "message": "Duração"
+  },
+  "limitHours": {
+    "message": "Horas"
+  },
+  "limitMinutes": {
+    "message": "Minutos"
+  },
+  "limitSeconds": {
+    "message": "Segundos"
+  },
+  "limitNone": {
+    "message": "Sem limite: grava até você parar."
+  },
+  "limitAt": {
+    "message": "Para e é salva sozinha às {0}."
+  }
+}

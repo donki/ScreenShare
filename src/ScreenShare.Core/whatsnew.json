@@ -1,5 +1,24 @@
 [
   {
+    "version": "2027.1.1.0",
+    "date": "2027-01-01",
+    "es": [
+      "También en francés, italiano y portugués de Brasil: elige el idioma con el botón de la cabecera o en «Acerca de». La primera vez se usa el de Windows."
+    ],
+    "en": [
+      "Now also in French, Italian and Brazilian Portuguese: choose the language with the button at the top or in “About”. The first time, the Windows language is used."
+    ],
+    "fr": [
+      "Désormais aussi en français, en italien et en portugais du Brésil : choisissez la langue avec le bouton en haut ou dans « À propos ». La première fois, c'est celle de Windows."
+    ],
+    "it": [
+      "Ora anche in francese, italiano e portoghese brasiliano: scegli la lingua con il pulsante in alto o in «Informazioni». La prima volta si usa quella di Windows."
+    ],
+    "pt-BR": [
+      "Agora também em francês, italiano e português do Brasil: escolha o idioma no botão do topo ou em “Sobre”. Na primeira vez é usado o do Windows."
+    ]
+  },
+  {
     "version": "2026.12.7.0",
     "date": "2026-12-07",
     "es": [
@@ -9,6 +28,18 @@
     "en": [
       "Text boxes have the app's own menu on right-click: Cut, Copy, Paste and Select all, with their icons, in light and dark.",
       "Automatic recording no longer sometimes fails when starting or moving to a window that has just opened: it tries again for a moment."
+    ],
+    "fr": [
+      "Les zones de texte ont le menu de l'application au clic droit : Couper, Copier, Coller et Tout sélectionner, avec leurs icônes, en clair et en sombre.",
+      "L'enregistrement automatique n'échoue plus parfois au démarrage ou en passant à une fenêtre qui vient de s'ouvrir : il réessaie pendant quelques instants."
+    ],
+    "it": [
+      "Le caselle di testo hanno il menu dell'applicazione con il clic destro: Taglia, Copia, Incolla e Seleziona tutto, con le loro icone, in chiaro e in scuro.",
+      "La registrazione automatica non fallisce più a volte all'avvio o passando a una finestra appena aperta: riprova per qualche istante."
+    ],
+    "pt-BR": [
+      "As caixas de texto têm o menu do próprio aplicativo ao clicar com o botão direito: Recortar, Copiar, Colar e Selecionar tudo, com seus ícones, no claro e no escuro.",
+      "A gravação automática não falha mais às vezes ao começar ou ao passar para uma janela recém-aberta: ela tenta de novo por alguns instantes."
     ]
   },
   {
@@ -19,6 +50,15 @@
     ],
     "en": [
       "Hours, minutes and seconds boxes to decide how long a recording lasts: when it gets there, it stops and saves by itself. By default, no limit."
+    ],
+    "fr": [
+      "Des cases pour les heures, les minutes et les secondes permettent de décider de la durée d'un enregistrement : une fois atteinte, il s'arrête et se sauvegarde seul. Par défaut, sans limite."
+    ],
+    "it": [
+      "Caselle di ore, minuti e secondi per decidere quanto dura una registrazione: raggiunta la durata, si ferma e si salva da sola. Per impostazione predefinita, senza limite."
+    ],
+    "pt-BR": [
+      "Caixas de horas, minutos e segundos para decidir quanto dura uma gravação: ao chegar lá, ela para e é salva sozinha. Por padrão, sem limite."
     ]
   },
   {
@@ -29,6 +69,15 @@
     ],
     "en": [
       "Texts and what's new no longer name other companies' products as examples: they describe what they do."
+    ],
+    "fr": [
+      "Les textes et les nouveautés ne citent plus de produits tiers en exemple : ils décrivent ce qu'ils font."
+    ],
+    "it": [
+      "I testi e le novità non nominano più prodotti altrui come esempio: descrivono cosa fanno."
+    ],
+    "pt-BR": [
+      "Os textos e as novidades não citam mais produtos de terceiros como exemplo: descrevem o que eles fazem."
     ]
   },
   {
@@ -39,6 +88,15 @@
     ],
     "en": [
       "Automatic recording pauses while the app is minimized or behind another one, and carries on in the same video when it comes back to the front. If you pause it yourself, it does not resume on its own. It can be turned off in each rule (\"Pause while the app is minimized or behind another\")."
+    ],
+    "fr": [
+      "L'enregistrement automatique se met en pause quand l'application est réduite ou derrière une autre, et reprend dans la même vidéo quand elle revient au premier plan. Si vous le mettez en pause vous-même, il ne reprend pas seul. Vous pouvez le désactiver dans chaque règle (« Mettre en pause quand l'application est réduite ou derrière une autre, et reprendre à son retour »)."
+    ],
+    "it": [
+      "La registrazione automatica va in pausa quando l'applicazione è ridotta a icona o dietro un'altra, e continua nello stesso video quando torna in primo piano. Se la metti in pausa tu, non riprende da sola. Si può togliere in ogni regola («Metti in pausa quando l'applicazione è ridotta a icona o dietro un'altra, e riprendi quando torna»)."
+    ],
+    "pt-BR": [
+      "A gravação automática é pausada enquanto o aplicativo está minimizado ou atrás de outro, e continua no mesmo vídeo quando ele volta ao primeiro plano. Se você a pausar, ela não continua sozinha. Dá para desativar em cada regra (“Pausar enquanto o aplicativo estiver minimizado ou atrás de outro, e continuar quando voltar”)."
     ]
   },
   {

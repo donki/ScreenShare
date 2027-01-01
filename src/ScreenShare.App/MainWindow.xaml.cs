@@ -504,9 +504,8 @@ public partial class MainWindow : Window
 
     private void ShowHotkeys()
     {
-        var es = Loc.Language == "es";
-        var start = Hotkey.Parse(_s.StartHotkey)?.Format(es) ?? string.Empty;
-        var stop = Hotkey.Parse(_s.StopHotkey)?.Format(es) ?? string.Empty;
+        var start = Hotkey.Parse(_s.StartHotkey)?.Format(Loc.Language) ?? string.Empty;
+        var stop = Hotkey.Parse(_s.StopHotkey)?.Format(Loc.Language) ?? string.Empty;
         StartHotkeyBox.Text = start;
         StopHotkeyBox.Text = stop;
         RecordHotkeyText.Text = start;
@@ -679,7 +678,14 @@ public partial class MainWindow : Window
 
     private void OnNews(object sender, RoutedEventArgs e) => Dialogs.Show(new WhatsNewWindow { Owner = this });
 
-    private void OnLanguage(object sender, RoutedEventArgs e) => Loc.Toggle();
+    private void OnLanguage(object sender, RoutedEventArgs e)
+    {
+        var picker = new LanguageWindow { Owner = this };
+        Dialogs.Show(picker);
+        // Con el diálogo ya cerrado: cambiar el idioma rehace esta ventana.
+        if (picker.Picked is { } language)
+            Loc.Use(language);
+    }
 
     private void OnAbout(object sender, RoutedEventArgs e) => Dialogs.Show(new AboutWindow { Owner = this });
 

@@ -1,0 +1,53 @@
+{
+  "name": {
+    "message": "sOC ScreenShare"
+  },
+  "description": {
+    "message": "Enregistre un onglet même s'il est derrière ou si l'ordinateur est en silencieux, dans un MP4 avec son son."
+  },
+  "fileName": {
+    "message": "Enregistrement"
+  },
+  "resolution": {
+    "message": "Résolution"
+  },
+  "fps": {
+    "message": "Images par seconde"
+  },
+  "fill": {
+    "message": "La vidéo remplit l'onglet"
+  },
+  "keepSound": {
+    "message": "Continuer à l'entendre pendant l'enregistrement"
+  },
+  "hint": {
+    "message": "Vous pouvez changer d'onglet ou couper le son de l'ordinateur : l'enregistrement continue avec le son. Les vidéos protégées contre la copie apparaissent en noir."
+  },
+  "start": {
+    "message": "Enregistrer cet onglet"
+  },
+  "stop": {
+    "message": "Arrêter et sauvegarder"
+  },
+  "error": {
+    "message": "L'enregistrement a échoué"
+  },
+  "limit": {
+    "message": "Durée"
+  },
+  "limitHours": {
+    "message": "Heures"
+  },
+  "limitMinutes": {
+    "message": "Minutes"
+  },
+  "limitSeconds": {
+    "message": "Secondes"
+  },
+  "limitNone": {
+    "message": "Sans limite : enregistre jusqu'à ce que vous l'arrêtiez."
+  },
+  "limitAt": {
+    "message": "S'arrête et se sauvegarde seul à {0}."
+  }
+}

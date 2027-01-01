@@ -148,15 +148,15 @@ public sealed class ScreenTextsTests : IDisposable
     {
         var m = new RecordingStateMachine();
         var s = new RecorderSettings();
-        var menu = TrayMenu.Build(m, s, spanish: false);
+        var menu = TrayMenu.Build(m, s, "en");
         Assert.Equal([TrayCommand.Record, TrayCommand.ToggleAuto, TrayCommand.Open, TrayCommand.Exit], menu.Where(e => !e.IsSeparator).Select(e => e.Command));
         Assert.Equal(6, menu.Count);
         Assert.True(menu[0].Danger);
-        Assert.Contains(Hotkey.Parse(s.StartHotkey)!.Format(false), menu[0].Text);
+        Assert.Contains(Hotkey.Parse(s.StartHotkey)!.Format("en"), menu[0].Text);
         Assert.True(menu[1].IsSeparator);
         Assert.Equal(Loc.Get("TrayAutoOn"), menu[2].Text);
         s.AutoRecordEnabled = true;
-        var on = TrayMenu.Build(m, s, spanish: true)[2];
+        var on = TrayMenu.Build(m, s, "es")[2];
         Assert.Equal(Loc.Get("TrayAutoOff"), on.Text);
         Assert.NotEqual(menu[2].Glyph, on.Glyph);
     }
@@ -167,18 +167,18 @@ public sealed class ScreenTextsTests : IDisposable
         var m = new RecordingStateMachine();
         var s = new RecorderSettings();
         m.TryStart();
-        var starting = TrayMenu.Build(m, s, false);
+        var starting = TrayMenu.Build(m, s, "en");
         Assert.Equal(TrayCommand.Pause, starting[0].Command);
         Assert.False(starting[0].Enabled);
         Assert.False(starting[1].Enabled);
         m.Started();
-        var recording = TrayMenu.Build(m, s, false);
+        var recording = TrayMenu.Build(m, s, "en");
         Assert.True(recording[0].Enabled);
         Assert.Equal(TrayCommand.Stop, recording[1].Command);
         Assert.True(recording[1].Enabled);
-        Assert.Contains(Hotkey.Parse(s.StopHotkey)!.Format(false), recording[1].Text);
+        Assert.Contains(Hotkey.Parse(s.StopHotkey)!.Format("en"), recording[1].Text);
         m.TryPause();
-        var paused = TrayMenu.Build(m, s, false);
+        var paused = TrayMenu.Build(m, s, "en");
         Assert.Equal(TrayCommand.Resume, paused[0].Command);
         Assert.Equal(Loc.Get("ActionResume"), paused[0].Text);
     }

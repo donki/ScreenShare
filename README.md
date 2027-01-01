@@ -60,8 +60,8 @@ Con su **extensión**, graba **una pestaña del navegador** aunque esté detrás
 - **Duración**: casillas de horas, minutos y segundos para que la grabación se pare y se guarde sola. Por
   defecto, sin límite. Las pausas no cuentan y no afecta a la grabación automática.
 - Carpeta de destino elegible y recordada (por defecto `Vídeos\ScreenShare`), nombre con fecha y hora
-  (`Grabación 2026-10-12 15.30.05.mp4`), ajustes en JSON, español e inglés, tema claro y oscuro
-  siguiendo a Windows, guía de configuración, novedades y «Acerca de».
+  (`Grabación 2026-10-12 15.30.05.mp4`), ajustes en JSON, en español, inglés, francés, italiano y
+  portugués de Brasil, tema claro y oscuro siguiendo a Windows, guía de configuración, novedades y «Acerca de».
 
 ## Grabar una pestaña del navegador
 
@@ -139,7 +139,7 @@ sonido de una sola aplicación).
 
 ## Pruebas
 
-`tests/ScreenShare.Tests` (xUnit): **236 pruebas** (221 de lógica y de la aplicación + 15 de integración
+`tests/ScreenShare.Tests` (xUnit): **264 pruebas** (249 de lógica y de la aplicación + 15 de integración
 que solo corren con `SOC_SCS_INTEGRATION=1`: graban de verdad la pantalla unos segundos en una carpeta
 temporal y emiten tonos muy bajos con el programa de prueba propio `sOCScreenShareToneApp`). Las de
 integración comprueban que una ventana se graba **con el tono de su proceso y sin el de otro proceso que
@@ -151,7 +151,7 @@ La decisión de la grabación automática se prueba además con un vigilante de 
 (`IWindowWatcher`), y la bandeja, los atajos globales (Ctrl+Alt+Mayús+F23/F24, que no usa nadie) y el
 arranque con Windows (en una clave de pruebas) sin tocar los de verdad. **Las ventanas de
 la aplicación se prueban dentro del banco**: un hilo STA con la `App` en modo aislado; se crean pero no se
-enseñan (las modales las contesta `Dialogs`), así que no roban el foco. Fecha: 2026-12-07.
+enseñan (las modales las contesta `Dialogs`), así que no roban el foco. Fecha: 2027-01-01 (las de integración, 2026-12-07).
 
 - Cobertura de la lógica (`ScreenShare.Core`): **99,5 %**.
 - Cobertura de **toda la aplicación** (General §8.6, solo líneas ejecutables, `tools\cobertura.ps1`):

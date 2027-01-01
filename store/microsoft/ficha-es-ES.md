@@ -33,7 +33,7 @@ MANDOS
 • Grabar, pausar y parar con botones o con atajos globales (Ctrl+Mayús+F9 / F10), también desde el icono junto al reloj.
 • Al terminar: reproducir, enseñar en su carpeta o copiar el fichero para pegarlo en un chat o un correo.
 
-No se conecta a internet ni sube nada. Sin cuenta, sin anuncios, sin rastreadores. Software libre bajo licencia MIT. En español y en inglés, con modo claro y oscuro.
+No se conecta a internet ni sube nada. Sin cuenta, sin anuncios, sin rastreadores. Software libre bajo licencia MIT. En español, inglés, francés, italiano y portugués de Brasil, con modo claro y oscuro.
 ```
 
 ## Novedades de esta versión

@@ -208,12 +208,11 @@ public partial class App : Application
             return;
         var start = Hotkey.Parse(Settings.StartHotkey);
         var stop = Hotkey.Parse(Settings.StopHotkey);
-        var es = Loc.Language == "es";
         var okStart = start is not null && m.RegisterStart(start);
         var okStop = stop is not null && m.RegisterStop(stop);
         var taken = new List<string>();
-        if (!okStart && start is not null) taken.Add(start.Format(es));
-        if (!okStop && stop is not null) taken.Add(stop.Format(es));
+        if (!okStart && start is not null) taken.Add(start.Format(Loc.Language));
+        if (!okStop && stop is not null) taken.Add(stop.Format(Loc.Language));
         if (taken.Count > 0)
         {
             HotkeyProblem = Loc.Format("HotkeyTaken", string.Join(", ", taken));
@@ -250,7 +249,7 @@ public partial class App : Application
     internal ContextMenu BuildTrayMenu()
     {
         var menu = new ContextMenu { Style = (Style)FindResource("TrayMenu") };
-        foreach (var entry in Recording.TrayMenu.Build(Controller.Machine, Settings, Loc.Language == "es"))
+        foreach (var entry in Recording.TrayMenu.Build(Controller.Machine, Settings, Loc.Language))
             menu.Items.Add(entry.IsSeparator
                 ? TrayIcon.Separator()
                 : TrayIcon.Item(entry.Text, entry.Glyph, () => Execute(entry.Command), entry.Enabled, entry.Danger));

@@ -183,7 +183,7 @@ public sealed class HotkeyTests
     {
         var k = Hotkey.Parse("Ctrl+Shift+Alt+Win+F9")!;
         Assert.Equal("Ctrl+Shift+Alt+Win+F9", k.ToString());
-        Assert.Equal("Ctrl+Mayús+Alt+Win+F9", k.Format(spanish: true));
+        Assert.Equal("Ctrl+Mayús+Alt+Win+F9", k.Format("es"));
         foreach (var t in new[] { "Ctrl+Pause", "Ctrl+Insert", "Ctrl+Home", "Ctrl+End", "PrintScreen", "Alt+Q", "Ctrl+7" })
             Assert.Equal(Hotkey.Parse(t), Hotkey.Parse(Hotkey.Parse(t)!.ToString()));
     }
@@ -431,7 +431,7 @@ public sealed class SettingsTests : IDisposable
     public void Lo_que_no_vale_se_corrige_al_cargar()
     {
         File.WriteAllText(RecorderSettings.FilePath, """
-            { "language": "fr", "outputFolder": "  ", "target": 7, "quality": 9, "systemAudio": 5, "systemVolume": 250,
+            { "language": "de", "outputFolder": "  ", "target": 7, "quality": 9, "systemAudio": 5, "systemVolume": 250,
               "micVolume": -3, "windowVolume": 400, "startHotkey": "Ctrl+Shift+F9", "stopHotkey": "Ctrl+Shift+F9",
               "monitorId": " ", "outputDeviceId": "", "micDeviceId": " ", "appProcessName": "", "windowWidth": -5,
               "autoRules": [ { "id": "", "processName": "C:\\x\\AppReunion.exe", "titleMode": 9 }, null ] }
@@ -735,7 +735,7 @@ public sealed class TextTests
             Loc.Use("es");
             Loc.Use("es");
             Assert.Equal("Grabar", Loc.Get("ActionRecord"));
-            Loc.Toggle();
+            Loc.Use("en");
             Assert.Equal("en", Loc.Language);
             Assert.Equal("Record", Loc.Get("ActionRecord"));
             Assert.Equal(string.Empty, Loc.Get("NoExiste"));

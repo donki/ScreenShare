@@ -121,7 +121,7 @@ public sealed record TrayEntry(string Text, string Glyph, TrayCommand Command, b
 /// <summary>El menú de la bandeja según la grabación, sin WPF.</summary>
 public static class TrayMenu
 {
-    public static IReadOnlyList<TrayEntry> Build(RecordingStateMachine m, RecorderSettings s, bool spanish)
+    public static IReadOnlyList<TrayEntry> Build(RecordingStateMachine m, RecorderSettings s, string language)
     {
         var menu = new List<TrayEntry>();
         if (m.IsBusy)
@@ -129,11 +129,11 @@ public static class TrayMenu
             menu.Add(m.CanResume
                 ? new TrayEntry(Loc.Get("ActionResume"), "", TrayCommand.Resume)
                 : new TrayEntry(Loc.Get("ActionPause"), "", TrayCommand.Pause, m.CanPause));
-            menu.Add(new TrayEntry(Loc.Get("ActionStop") + "  " + Hotkey.Parse(s.StopHotkey)?.Format(spanish), "", TrayCommand.Stop, m.CanStop));
+            menu.Add(new TrayEntry(Loc.Get("ActionStop") + "  " + Hotkey.Parse(s.StopHotkey)?.Format(language), "", TrayCommand.Stop, m.CanStop));
         }
         else
         {
-            menu.Add(new TrayEntry(Loc.Get("ActionRecord") + "  " + Hotkey.Parse(s.StartHotkey)?.Format(spanish), "", TrayCommand.Record, Danger: true));
+            menu.Add(new TrayEntry(Loc.Get("ActionRecord") + "  " + Hotkey.Parse(s.StartHotkey)?.Format(language), "", TrayCommand.Record, Danger: true));
         }
         menu.Add(TrayEntry.Separator);
         menu.Add(new TrayEntry(Loc.Get(s.AutoRecordEnabled ? "TrayAutoOff" : "TrayAutoOn"), s.AutoRecordEnabled ? "" : "", TrayCommand.ToggleAuto));

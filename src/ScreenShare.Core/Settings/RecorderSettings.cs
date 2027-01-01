@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using SocScreenShare.AutoRecord;
 using SocScreenShare.Capture;
 using SocScreenShare.Input;
+using SocScreenShare.Localization;
 using SocScreenShare.Recording;
 
 namespace SocScreenShare.Settings;
@@ -140,7 +141,7 @@ public sealed class RecorderSettings
     public RecorderSettings Normalize()
     {
         Schema = CurrentSchema;
-        if (Language is not ("es" or "en"))
+        if (!Loc.IsSupported(Language))
             Language = null;
         if (string.IsNullOrWhiteSpace(OutputFolder))
             OutputFolder = DefaultFolder;

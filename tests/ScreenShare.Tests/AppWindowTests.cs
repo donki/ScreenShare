@@ -477,8 +477,13 @@ public sealed class AppWindowTests(WpfFixture ui)
             Assert.IsType<AboutWindow>(ui.Dialogs[^1]);
             WpfFixture.Click(w.AutoRulesButton);
             Assert.IsType<AutoRulesWindow>(ui.Dialogs[^1]);
+            // El botón del idioma abre los cinco; cerrarlo sin elegir no cambia nada.
             WpfFixture.Click(w.LanguageButton);
-            Assert.Equal("en", Loc.Language);
+            Assert.IsType<LanguageWindow>(ui.Dialogs[^1]);
+            Assert.Equal("es", Loc.Language);
+            ui.OnDialog = d => { WpfFixture.Click(WpfFixture.ById<Button>(d, "FrenchButton")); return null; };
+            WpfFixture.Click(w.LanguageButton);
+            Assert.Equal("fr", Loc.Language);
             WpfFixture.CloseMain(w);
         });
     }
@@ -509,6 +514,45 @@ public sealed class AppWindowTests(WpfFixture ui)
     }
 
     [Fact]
+    public void El_selector_ensena_los_cinco_idiomas()
+    {
+        ui.Run(() =>
+        {
+            // Los cinco, en su orden, con su bandera y su nombre; el activo va relleno de marca.
+            var picker = new LanguagePicker();
+            var buttons = picker.Children.OfType<Button>().ToList();
+            Assert.Equal(Loc.Languages, buttons.Select(b => (string)b.Tag));
+            Assert.Equal(["Español", "English", "Français", "Italiano", "Português (Brasil)"],
+                buttons.Select(b => ((StackPanel)b.Content).Children.OfType<TextBlock>().Single().Text));
+            Assert.All(buttons, b => Assert.NotNull(((StackPanel)b.Content).Children.OfType<Image>().Single().Source));
+            Assert.Same(picker.FindResource("Primary"), picker["es"].Background);
+            Assert.All(buttons.Skip(1), b => Assert.NotSame(picker.FindResource("Primary"), b.Background));
+            // Cabe entero en el sitio que tiene en el diálogo (340 menos márgenes): no se corta.
+            picker.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Assert.InRange(picker.DesiredSize.Width, 150, 256);
+        });
+    }
+
+    [Theory]
+    [InlineData("fr")]
+    [InlineData("it")]
+    [InlineData("pt-BR")]
+    public void Las_ventanas_se_abren_en_los_idiomas_nuevos(string language)
+    {
+        ui.Run(() =>
+        {
+            Loc.Use(language);
+            var main = WpfFixture.WithHandle(new MainWindow());
+            Assert.Contains(Loc.Table(language)["TargetTitle"], WpfFixture.Text(main));
+            WpfFixture.CloseMain(main);
+            Assert.Contains(Loc.Table(language)["LegalText1"], WpfFixture.Text(new AboutWindow()));
+            Assert.Contains(Loc.Table(language)["GuideFolderTitle"], WpfFixture.Text(new GuideWindow()));
+            Assert.NotEmpty(WpfFixture.Text(new WhatsNewWindow()));
+            Loc.Use("es");
+        });
+    }
+
+    [Fact]
     public void Novedades_acerca_de_y_avisos()
     {
         ui.Run(() =>
@@ -519,10 +563,10 @@ public sealed class AppWindowTests(WpfFixture ui)
             var about = WpfFixture.WithHandle(new AboutWindow());
             WpfFixture.Click(about.NewsButton);
             Assert.IsType<WhatsNewWindow>(ui.Dialogs[^1]);
-            WpfFixture.Click(about.SpanishButton);   // ya está en español
+            WpfFixture.Click(about.Languages["es"]);   // ya está en español
             WpfFixture.Pump();
             Assert.Equal("es", Loc.Language);
-            WpfFixture.Click(about.EnglishButton);
+            WpfFixture.Click(about.Languages["en"]);
             WpfFixture.PumpUntil(() => ui.Dialogs[^1] is AboutWindow);
             Assert.Equal("en", Loc.Language);
             WpfFixture.Click(((AboutWindow)ui.Dialogs[^1]).CloseButton);
